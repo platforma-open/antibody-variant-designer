@@ -44,12 +44,6 @@ RAM_PER_ANTIBODY_BYTE := 64
 // loop accumulates beside them.
 RAM_PER_RANKED_VARIANT := 4096
 
-// The most this recipe ever asks for. The multipliers above are deliberately
-// generous, so an unusually large dataset must be able to raise the request
-// without pushing it past what a machine running this block has. It matches
-// `index-and-scan.lib.tengo` and stays inside what the medium queue grants.
-RAM_CEILING := f.gib(12)
-
 // What a backend that cannot evaluate a formula at run time gets instead. It is
 // also the amount this recipe asked for unconditionally before it could measure.
 FALLBACK_RAM := "4GiB"
@@ -80,7 +74,6 @@ ramFor := func(count, variantsPerParent) {
 		times(RAM_PER_ANTIBODY_BYTE).
 		plus(BASE_RAM).
 		plus(count * variantsPerParent * RAM_PER_RANKED_VARIANT).
-		atMost(RAM_CEILING).
 		staticFallback(FALLBACK_RAM)
 }
 

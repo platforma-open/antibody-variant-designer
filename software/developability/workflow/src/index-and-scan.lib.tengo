@@ -48,11 +48,6 @@ RAM_PER_STRUCTURE_BYTE := 32
 // estimate.
 RAM_PER_CONFIDENCE_BYTE := 16
 
-// The most this recipe ever asks for. Both multipliers are deliberately
-// generous, so an unusually large input must be able to raise the request
-// without pushing it past what a machine running this block has.
-RAM_CEILING := f.gib(12)
-
 // What a backend that cannot evaluate a formula at run time gets instead. It is
 // also the amount this recipe asked for unconditionally before it could measure.
 FALLBACK_RAM := "4GiB"
@@ -82,7 +77,6 @@ ramFor := func(count) {
 		times(RAM_PER_STRUCTURE_BYTE).
 		plus(f.size(CONFIDENCE_TAG, { default: 0 }).times(RAM_PER_CONFIDENCE_BYTE)).
 		plus(BASE_RAM).
-		atMost(RAM_CEILING).
 		staticFallback(FALLBACK_RAM)
 }
 

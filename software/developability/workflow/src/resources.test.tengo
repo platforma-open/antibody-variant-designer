@@ -3,7 +3,8 @@
 // builder only records them, and the backend evaluates them when the exec is
 // allocated. These cases pin the two things that would otherwise be found on a
 // real dataset — that a structure term follows how big one antibody is rather
-// than how many arrived, and that the request stays inside the ceiling.
+// than how many arrived, and that a large structure raises the request with no
+// upper limit.
 
 test := import("@platforma-sdk/workflow-tengo:test")
 exec := import("@platforma-sdk/workflow-tengo:exec")
@@ -81,11 +82,11 @@ TestIndexAndScanFollowsStructureSizeNotDatasetSize := func() {
 	)
 }
 
-TestIndexAndScanStaysInsideItsCeiling := func() {
-	// A structure far larger than any antibody. The multiplier is deliberately
-	// generous, so without the ceiling this would ask for 64 GiB.
+TestIndexAndScanHasNoUpperLimit := func() {
+	// A structure far larger than any antibody: the request follows the formula
+	// past any fixed amount.
 	ram := _ram(indexAndScan.ramFor(1), { structures: ["huge.pdb"] }, { "huge.pdb": 2 * GIB })
-	test.isEqual(12 * GIB, ram)
+	test.isEqual(2 * GIB * 32 + GIB, ram)
 }
 
 TestIndexAndScanWithNothingStagedAsksForItsBase := func() {
@@ -116,17 +117,22 @@ TestBuildVariantsFollowsTheWholeRunsVariantCount := func() {
 	test.isEqual(2 * GIB + 20000 * 4096, _ram(buildVariants.ramFor(200, 100), tagMap, sizes))
 }
 
-TestBuildVariantsStaysInsideItsCeiling := func() {
+TestBuildVariantsHasNoUpperLimit := func() {
 	tagMap := { "per-antibody": ["huge.tsv"] }
-	test.isEqual(12 * GIB, _ram(buildVariants.ramFor(1, 10), tagMap, { "huge.tsv": GIB }))
+	test.isEqual(
+		GIB * 64 + 2 * GIB + 10 * 4096,
+		_ram(buildVariants.ramFor(1, 10), tagMap, { "huge.tsv": GIB })
+	)
 }
 
-TestBuildVariantsCeilingCapsTheRerankTermToo := func() {
-	// A hundred thousand parents at a hundred variants each would ask for 37 GiB.
-	// The request must stay at what a machine running this block has.
+TestBuildVariantsRerankTermHasNoUpperLimit := func() {
+	// A hundred thousand parents at a hundred variants each: the rerank term alone
+	// asks for about 38 GiB. The staged file is empty so the per-antibody average
+	// contributes nothing.
 	tagMap := { "per-antibody": ["a.tsv"] }
 	test.isEqual(
-		12 * GIB, _ram(buildVariants.ramFor(100000, 100), tagMap, { "a.tsv": 1000 })
+		2 * GIB + 100000 * 100 * 4096,
+		_ram(buildVariants.ramFor(100000, 100), tagMap, { "a.tsv": 0 })
 	)
 }
 
