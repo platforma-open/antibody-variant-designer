@@ -7,6 +7,7 @@
 "@platforma-open/milaboratories.antibody-variant-designer.software-developability.workflow": patch
 "@platforma-open/milaboratories.antibody-variant-designer.software-antifold": patch
 "@platforma-open/milaboratories.antibody-variant-designer.software-developability": patch
+"@platforma-open/milaboratories.antibody-variant-designer.kind": patch
 ---
 
 - Liability scanning asks for 1 GiB plus three quarters of the total size of its input structures, at least 4 GiB, so large datasets get the memory they need
