@@ -10,8 +10,6 @@ exec := import("@platforma-sdk/workflow-tengo:exec")
 execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 validation := import("@platforma-sdk/workflow-tengo:validation")
 
-workdir := import(":workdir")
-
 f := exec.formula
 
 variantsSw := assets.importSoftware("@platforma-open/milaboratories.antibody-variant-designer.software-developability:build-variants")
