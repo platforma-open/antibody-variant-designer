@@ -28,25 +28,8 @@ TRIAGED_FILE := "triaged.jsonl"
 LIABILITIES_FILE := "liabilities.tsv"
 REJECTED_FILE := "rejected.tsv"
 
-// The two tags the RAM formula measures, because the two are held for different
-// lengths of time — see `ramFor`.
+// The tag the RAM formula measures — see `ramFor`.
 STRUCTURE_TAG := "structures"
-CONFIDENCE_TAG := "confidence"
-
-// What the process holds before it reads any of the caller's data: the
-// interpreter, freesasa, and the liability taxonomy.
-BASE_RAM := f.gib(1)
-
-// What one antibody costs, per byte of its PDB text: the parsed `Residue` list,
-// plus freesasa's own copy of every atom, which `residue_exposure.py` builds over the
-// whole structure rather than over the residues in scope. An upper-bound
-// estimate, not a measurement.
-RAM_PER_STRUCTURE_BYTE := 32
-
-// What the confidence table costs, per byte of the TSV. Python dicts and floats
-// expand it well past its text size, and this multiplier is also an upper-bound
-// estimate.
-RAM_PER_CONFIDENCE_BYTE := 16
 
 // What a backend that cannot evaluate a formula at run time gets instead. It is
 // also the amount this recipe asked for unconditionally before it could measure.
@@ -56,27 +39,13 @@ FALLBACK_RAM := "4GiB"
 // spreads across cores whatever the dataset holds.
 DEFAULT_CPU := 2
 
-/**
- * The RAM to ask for, given how many antibodies the staged structures hold.
- *
- * The two terms have different shapes because the two inputs live for different
- * lengths of time. `_load_confidence_tsv` reads the whole table before the loop
- * and holds it to the end, so the confidence term is the TOTAL. `antibody_batch.py` runs
- * one antibody at a time and releases it before the next one starts, so a
- * structure only ever costs the largest one, and the average stands in for it: a
- * tag is measured by its total bytes and the DSL has no maximum, so dividing by
- * the antibody count keeps that term tracking how big one structure is rather
- * than how many of them arrived.
- */
-ramFor := func(count) {
-	// An empty index would divide by zero, and leaves the base — which is all a
-	// run with nothing to scan needs.
-	divisor := count > 0 ? count : 1
+// 2x measured need: max(4 GiB, 1 GiB + 0.75 x total PDB bytes).
+ramFor := func() {
 	return f.size(STRUCTURE_TAG, { default: 0 }).
-		dividedBy(divisor).
-		times(RAM_PER_STRUCTURE_BYTE).
-		plus(f.size(CONFIDENCE_TAG, { default: 0 }).times(RAM_PER_CONFIDENCE_BYTE)).
-		plus(BASE_RAM).
+		times(3).
+		dividedBy(4).
+		plus(f.gib(1)).
+		atLeast(f.gib(4)).
 		staticFallback(FALLBACK_RAM)
 }
 
@@ -123,7 +92,7 @@ run := func(args) {
 			queue: execConstants.MEDIUM_QUEUE,
 			onCPU: {
 				cpu: is_undefined(args.cpu) ? DEFAULT_CPU : args.cpu,
-				ram: is_undefined(args.ram) ? ramFor(len(args.pdbs)) : args.ram
+				ram: is_undefined(args.ram) ? ramFor() : args.ram
 			}
 		}).
 		printErrStreamToStdout().
@@ -146,7 +115,7 @@ run := func(args) {
 	// them differently.
 	if !is_undefined(args.confidence) {
 		cmd = cmd.
-			addFile("confidence.tsv", args.confidence, { tag: CONFIDENCE_TAG }).
+			addFile("confidence.tsv", args.confidence).
 			arg("--per-residue-confidence").arg("confidence.tsv")
 	}
 	if !is_undefined(args.clonotypeFilter) {
