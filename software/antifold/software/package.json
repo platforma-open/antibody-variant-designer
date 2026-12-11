@@ -1,8 +1,10 @@
 {
   "name": "@platforma-open/milaboratories.antibody-variant-designer.software-antifold",
   "version": "1.0.2",
-  "private": true,
   "description": "AntiFold wrapper: loads the mounted checkpoint once and reads per-position tolerance",
+  "files": [
+    "./dist/**/*"
+  ],
   "type": "module",
   "scripts": {
     "build": "bash scripts/stage-build.sh && block-tools software build",

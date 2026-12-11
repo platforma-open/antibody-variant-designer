@@ -2,8 +2,8 @@
 // formula evaluator. Nothing else in the build runs these expressions: the
 // builder only records them, and the backend evaluates them when the exec is
 // allocated. These cases pin the two things that would otherwise be found on a
-// real dataset — that a structure term follows how big one antibody is rather
-// than how many arrived, and that the request stays inside the ceiling.
+// real dataset — that each term follows the input it is meant to follow, and
+// that a large input raises the request with no upper limit.
 
 test := import("@platforma-sdk/workflow-tengo:test")
 exec := import("@platforma-sdk/workflow-tengo:exec")
@@ -37,60 +37,36 @@ _ram := func(formula, tagMap, sizes) {
 	return f.evaluateResource(f.resolveAst(formula, tagMap, []), _resolver(sizes), "ram")
 }
 
-// Four antibodies of the same size, so the average is exactly one of them.
-_fourStructures := {
-	structures: ["a.pdb", "b.pdb", "c.pdb", "d.pdb"]
-}
-_fourStructureSizes := {
-	"a.pdb": 200000,
-	"b.pdb": 200000,
-	"c.pdb": 200000,
-	"d.pdb": 200000
-}
-
-TestIndexAndScanHoldsOneStructureAndTheWholeConfidenceTable := func() {
-	sizes := {
-		"a.pdb": 200000,
-		"b.pdb": 200000,
-		"c.pdb": 200000,
-		"d.pdb": 200000,
-		"confidence.tsv": 50000000
-	}
-	ram := _ram(
-		indexAndScan.ramFor(4),
-		{ structures: _fourStructures.structures, confidence: ["confidence.tsv"] },
-		sizes
-	)
-	// One structure at a time, but the whole confidence table for the whole run.
-	test.isEqual(200000 * 32 + 50000000 * 16 + GIB, ram)
-}
-
-TestIndexAndScanFollowsStructureSizeNotDatasetSize := func() {
+TestIndexAndScanFollowsTheTotalOfAllStructures := func() {
+	// Eight structures of 1 GiB each: 1 GiB + 0.75 x 8 GiB.
 	names := []
 	sizes := {}
-	for i := 0; i < 40; i++ {
+	for i := 0; i < 8; i++ {
 		name := "s" + string(i) + ".pdb"
 		names = append(names, name)
-		sizes[name] = 200000
+		sizes[name] = GIB
 	}
-	// Ten times the antibodies at the same size each: the request must not move,
-	// because the loop still only ever holds one of them.
-	test.isEqual(
-		_ram(indexAndScan.ramFor(4), _fourStructures, _fourStructureSizes),
-		_ram(indexAndScan.ramFor(40), { structures: names }, sizes)
-	)
+	test.isEqual(7 * GIB, _ram(indexAndScan.ramFor(), { structures: names }, sizes))
 }
 
-TestIndexAndScanStaysInsideItsCeiling := func() {
-	// A structure far larger than any antibody. The multiplier is deliberately
-	// generous, so without the ceiling this would ask for 64 GiB.
-	ram := _ram(indexAndScan.ramFor(1), { structures: ["huge.pdb"] }, { "huge.pdb": 2 * GIB })
-	test.isEqual(12 * GIB, ram)
+TestIndexAndScanIgnoresTheConfidenceTable := func() {
+	tagMap := { structures: ["a.pdb"], confidence: ["confidence.tsv"] }
+	sizes := { "a.pdb": 8 * GIB, "confidence.tsv": 8 * GIB }
+	test.isEqual(7 * GIB, _ram(indexAndScan.ramFor(), tagMap, sizes))
 }
 
-TestIndexAndScanWithNothingStagedAsksForItsBase := func() {
-	// An empty index measures no tag at all, and must not divide by zero.
-	test.isEqual(GIB, _ram(indexAndScan.ramFor(0), {}, {}))
+TestIndexAndScanHasA4GiBFloor := func() {
+	// 1 GiB of structures asks for 1.75 GiB, below the floor.
+	test.isEqual(4 * GIB, _ram(indexAndScan.ramFor(), { structures: ["a.pdb"] }, { "a.pdb": GIB }))
+}
+
+TestIndexAndScanHasNoUpperLimit := func() {
+	ram := _ram(indexAndScan.ramFor(), { structures: ["huge.pdb"] }, { "huge.pdb": 64 * GIB })
+	test.isEqual(49 * GIB, ram)
+}
+
+TestIndexAndScanWithNothingStagedAsksForItsFloor := func() {
+	test.isEqual(4 * GIB, _ram(indexAndScan.ramFor(), {}, {}))
 }
 
 TestBuildVariantsCountsAllThreeOfAnAntibodysFiles := func() {
@@ -116,24 +92,29 @@ TestBuildVariantsFollowsTheWholeRunsVariantCount := func() {
 	test.isEqual(2 * GIB + 20000 * 4096, _ram(buildVariants.ramFor(200, 100), tagMap, sizes))
 }
 
-TestBuildVariantsStaysInsideItsCeiling := func() {
+TestBuildVariantsHasNoUpperLimit := func() {
 	tagMap := { "per-antibody": ["huge.tsv"] }
-	test.isEqual(12 * GIB, _ram(buildVariants.ramFor(1, 10), tagMap, { "huge.tsv": GIB }))
+	test.isEqual(
+		GIB * 64 + 2 * GIB + 10 * 4096,
+		_ram(buildVariants.ramFor(1, 10), tagMap, { "huge.tsv": GIB })
+	)
 }
 
-TestBuildVariantsCeilingCapsTheRerankTermToo := func() {
-	// A hundred thousand parents at a hundred variants each would ask for 37 GiB.
-	// The request must stay at what a machine running this block has.
+TestBuildVariantsRerankTermHasNoUpperLimit := func() {
+	// A hundred thousand parents at a hundred variants each: the rerank term alone
+	// asks for about 38 GiB. The staged file is empty so the per-antibody average
+	// contributes nothing.
 	tagMap := { "per-antibody": ["a.tsv"] }
 	test.isEqual(
-		12 * GIB, _ram(buildVariants.ramFor(100000, 100), tagMap, { "a.tsv": 1000 })
+		2 * GIB + 100000 * 100 * 4096,
+		_ram(buildVariants.ramFor(100000, 100), tagMap, { "a.tsv": 0 })
 	)
 }
 
 TestBothRecipesCarryAStaticFallback := func() {
 	// Without one, a backend that cannot evaluate a formula fails the exec rather
 	// than falling back to a fixed request.
-	test.isEqual("4GiB", f.fallbackOf(indexAndScan.ramFor(4)))
+	test.isEqual("4GiB", f.fallbackOf(indexAndScan.ramFor()))
 	test.isEqual("4GiB", f.fallbackOf(buildVariants.ramFor(4, 10)))
 }
 

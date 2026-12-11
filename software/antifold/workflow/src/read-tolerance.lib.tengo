@@ -59,11 +59,6 @@ BASE_RAM := f.gib(4)
 // estimate, not a measurement.
 RAM_PER_STRUCTURE_BYTE := 1024
 
-// The most this recipe ever asks for. The multiplier above is deliberately
-// generous, so a structure far larger than an antibody must be able to raise the
-// request without pushing it past what a machine running this block has.
-RAM_CEILING := f.gib(12)
-
 // What a backend that cannot evaluate a formula at run time gets instead. It is
 // also the amount this recipe asked for unconditionally before it could measure.
 FALLBACK_RAM := "8GiB"
@@ -97,7 +92,6 @@ ramFor := func(count) {
 		dividedBy(divisor).
 		times(RAM_PER_STRUCTURE_BYTE).
 		plus(BASE_RAM).
-		atMost(RAM_CEILING).
 		staticFallback(FALLBACK_RAM)
 }
 

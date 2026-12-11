@@ -78,7 +78,7 @@ _withParentClonotypeId := func(ptWf, df, parentLabels) {
  *                 `parentClonotypeKey` added, and the humanness pair joined on
  */
 withParentIdOnLiabilities := func(liabilitiesFile, humannessFile, parentLabels) {
-	ptWf := pt.workflow().mem("1GiB").cpu(1)
+	ptWf := pt.workflow().cpu(1)
 	df := _withParentClonotypeId(
 		ptWf,
 		ptWf.frame(liabilitiesFile, { xsvType: "tsv", inferSchema: false }),
@@ -153,7 +153,7 @@ withParentIdOnLiabilities := func(liabilitiesFile, humannessFile, parentLabels) 
  */
 withIdentityAndCsv := func(
 	variantsFile, humannessFile, liabilitiesFile, parentSequencesFile, parentLabels, blockId) {
-	ptWf := pt.workflow().mem("1GiB").cpu(1)
+	ptWf := pt.workflow().cpu(1)
 	rawDf := ptWf.frame(variantsFile, { xsvType: "tsv", inferSchema: false })
 
 	df := rawDf.withColumns(

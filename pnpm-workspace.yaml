@@ -10,18 +10,18 @@ packages:
   - ui
   - workflow
 catalog:
-  "@platforma-sdk/model": 1.88.16
-  "@platforma-sdk/ui-vue": 1.88.16
-  "@platforma-sdk/workflow-tengo": 6.22.2
-  "@platforma-sdk/test": 1.88.16
-  "@platforma-sdk/block-tools": 2.19.1
-  "@platforma-sdk/tengo-builder": 4.1.21
-  "@platforma-sdk/package-builder": 3.17.0
-  "@milaboratories/ts-builder": 1.8.0
+  "@platforma-sdk/model": 1.98.0
+  "@platforma-sdk/ui-vue": 1.98.0
+  "@platforma-sdk/workflow-tengo": 7.4.0
+  "@platforma-sdk/test": 1.98.4
+  "@platforma-sdk/block-tools": 2.24.4
+  "@platforma-sdk/tengo-builder": 4.1.37
+  "@platforma-sdk/package-builder": 3.18.2
+  "@milaboratories/ts-builder": 1.9.1
   "@milaboratories/ts-configs": 1.4.1
   "@milaboratories/structure-viewer": 0.3.1
   "@milaboratories/multi-sequence-alignment": 1.47.18
-  turbo: ~2.8.11
+  turbo: ~2.11.10
   shx: ~0.4.0
   "@changesets/cli": ~2.29.8
   vitest: ~4.0.18
@@ -33,3 +33,15 @@ catalog:
   ag-grid-vue3: ~34.1.2
   "@platforma-sdk/block-kind": 1.1.1
   "es-toolkit": 1.41.0
+  cross-env: ~10.1.0
+minimumReleaseAgeExclude:
+  - "@milaboratories/*"
+  - "@platforma-sdk/*"
+  - "@platforma-open/*"
+  - "@milaboratories-poc/*"
+allowBuilds:
+  "@milaboratories/tengo-tester": false
+  esbuild: false
+  protobufjs: false
+  "@milaboratories/pframes-rs-node": true
+  "@scarf/scarf": false
