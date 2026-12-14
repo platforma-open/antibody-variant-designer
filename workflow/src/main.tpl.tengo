@@ -197,6 +197,7 @@ wf.body(func(args) {
 		printErrStreamToStdout().
 		arg("definitions.json").
 		saveFile("definitions.json").
+		oomRetry().
 		run()
 	definitions := definitionsResult.getFile("definitions.json")
 
