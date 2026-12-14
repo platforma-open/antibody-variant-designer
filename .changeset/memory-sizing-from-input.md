@@ -12,4 +12,5 @@
 
 - Liability scanning asks for 1 GiB plus three quarters of the total size of its input structures, at least 4 GiB, so large datasets get the memory they need
 - Memory for structural tolerance and variant design follows the input size, with no fixed upper limit
+- A step that runs out of memory now retries up to twice, each time with double the memory
 - Small bug fixes and improvements
