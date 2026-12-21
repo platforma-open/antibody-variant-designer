@@ -1,0 +1,8 @@
+units := import("@platforma-sdk/workflow-tengo:units")
+
+// These software recipes accept an integer size string or an unset override.
+ramOverride := func(memGiB) {
+	return is_undefined(memGiB) ? undefined : string(int(memGiB * units.GiB)) + "b"
+}
+
+export { ramOverride: ramOverride }

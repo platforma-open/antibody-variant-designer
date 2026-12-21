@@ -12,7 +12,7 @@
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 exec := import("@platforma-sdk/workflow-tengo:exec")
-limits := import("@platforma-sdk/workflow-tengo:exec.limits")
+execLimits := import("@platforma-sdk/workflow-tengo:exec.limits")
 execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 render := import("@platforma-sdk/workflow-tengo:render")
 file := import("@platforma-sdk/workflow-tengo:file")
@@ -199,7 +199,7 @@ wf.body(func(args) {
 		printErrStreamToStdout().
 		arg("definitions.json").
 		saveFile("definitions.json")
-	if limits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
+	if execLimits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
 		definitionsResultBuilder.oomRetry()
 	}
 	definitionsResult := definitionsResultBuilder.run()

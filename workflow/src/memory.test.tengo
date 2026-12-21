@@ -1,0 +1,8 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+memory := import(":memory")
+
+Test_ramOverride := func() {
+	test.isTrue(is_undefined(memory.ramOverride(undefined)))
+	test.isEqual("4831838208b", memory.ramOverride(4.5))
+	test.isEqual("8589934592b", memory.ramOverride(8))
+}
