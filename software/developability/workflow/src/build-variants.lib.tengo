@@ -7,6 +7,7 @@
 ll := import("@platforma-sdk/workflow-tengo:ll")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 exec := import("@platforma-sdk/workflow-tengo:exec")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
 execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
 validation := import("@platforma-sdk/workflow-tengo:validation")
 
@@ -189,6 +190,9 @@ run := func(args) {
 		cmd = cmd.arg(a)
 	}
 
+	if limits.oomFallbacksSupported(execConstants.MEDIUM_QUEUE) {
+		cmd.oomRetry()
+	}
 	result := cmd.
 		saveFile(VARIANTS_FILE).
 		saveFile(HUMANNESS_FILE).

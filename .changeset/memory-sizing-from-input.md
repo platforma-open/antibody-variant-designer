@@ -10,7 +10,4 @@
 "@platforma-open/milaboratories.antibody-variant-designer.kind": patch
 ---
 
-- Liability scanning asks for 1 GiB plus three quarters of the total size of its input structures, at least 4 GiB, so large datasets get the memory they need
-- Memory for structural tolerance and variant design follows the input size, with no fixed upper limit
-- A step that runs out of memory now retries up to twice, each time with double the memory
-- Small bug fixes and improvements
+Liability scanning now accounts for both structure files and the full confidence table, even when few structures pass the confidence threshold. Scanning, structural tolerance and variant design no longer cap automatic memory requests at 12 GiB. On supported queues, scanning and variant design can retry twice after an out-of-memory failure, doubling memory each time.

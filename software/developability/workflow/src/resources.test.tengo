@@ -49,10 +49,10 @@ TestIndexAndScanFollowsTheTotalOfAllStructures := func() {
 	test.isEqual(7 * GIB, _ram(indexAndScan.ramFor(), { structures: names }, sizes))
 }
 
-TestIndexAndScanIgnoresTheConfidenceTable := func() {
+TestIndexAndScanCoversConfidenceWhenFewStructuresPass := func() {
 	tagMap := { structures: ["a.pdb"], confidence: ["confidence.tsv"] }
-	sizes := { "a.pdb": 8 * GIB, "confidence.tsv": 8 * GIB }
-	test.isEqual(7 * GIB, _ram(indexAndScan.ramFor(), tagMap, sizes))
+	sizes := { "a.pdb": 200000, "confidence.tsv": GIB / 2 }
+	test.isEqual(9 * GIB, _ram(indexAndScan.ramFor(), tagMap, sizes))
 }
 
 TestIndexAndScanHasA4GiBFloor := func() {
