@@ -199,6 +199,8 @@ wf.body(func(args) {
 		printErrStreamToStdout().
 		arg("definitions.json").
 		saveFile("definitions.json")
+	// Without OOM reporting, oomRetry() starts with the largest retry
+	// allocation. Keep the original request on unsupported queues.
 	if execLimits.oomFallbacksSupported(execConstants.HEAVY_QUEUE) {
 		definitionsResultBuilder.oomRetry()
 	}
