@@ -71,15 +71,13 @@ self.defineOutputs(
 
 // `parentCount` joins the inputs the body forwards wholesale.
 self.body(func(inputs) {
-	return buildVariants.run({
+	return buildVariants.run(memory.withOverrides(inputs.resources, {
 		triaged: inputs.triaged,
 		tolerance: inputs.tolerance,
 		priors: inputs.priors,
 		residues: inputs.residues,
 		definitions: inputs.definitions,
 		parentCount: inputs.parentCount,
-		params: inputs.params,
-		cpu: inputs.resources.cpu,
-		ram: memory.ramOverride(inputs.resources.mem)
-	})
+		params: inputs.params
+	}))
 })

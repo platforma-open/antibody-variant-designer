@@ -55,13 +55,11 @@ self.validateInputs({
 self.defineOutputs("residues", "triaged", "liabilities", "rejected", "rejectedContent")
 
 self.body(func(inputs) {
-	return indexAndScan.run({
+	return indexAndScan.run(memory.withOverrides(inputs.resources, {
 		pdbs: inputs.pdbs,
 		definitions: inputs.definitions,
 		confidence: inputs.confidence,
 		clonotypeFilter: inputs.clonotypeFilter,
-		params: inputs.params,
-		cpu: inputs.resources.cpu,
-		ram: memory.ramOverride(inputs.resources.mem)
-	})
+		params: inputs.params
+	}))
 })

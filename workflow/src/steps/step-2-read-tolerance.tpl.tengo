@@ -49,11 +49,9 @@ self.validateInputs({
 self.defineOutputs("tolerance", "priors", "rejected", "rejectedContent")
 
 self.body(func(inputs) {
-	return readTolerance.run({
+	return readTolerance.run(memory.withOverrides(inputs.resources, {
 		pdbs: inputs.pdbs,
 		residues: inputs.residues,
-		triaged: inputs.triaged,
-		cpu: inputs.resources.cpu,
-		ram: memory.ramOverride(inputs.resources.mem)
-	})
+		triaged: inputs.triaged
+	}))
 })
