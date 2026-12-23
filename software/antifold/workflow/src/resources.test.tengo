@@ -1,0 +1,29 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+exec := import("@platforma-sdk/workflow-tengo:exec")
+fallback := import("@platforma-sdk/workflow-tengo:exec.fallback")
+units := import("@platforma-sdk/workflow-tengo:units")
+resources := import(":resources")
+
+TestHostRetries := func() {
+	for enabled in [false, true] {
+		for gpu in [false, true] {
+			for ram in ["8GiB", exec.formula.size("input").staticFallback("8GiB")] {
+				cmd := exec.builder().saveFile("out").saveFileContent("out")
+				resources.configure(cmd, 4, ram, "6GiB", gpu, func(q) {
+					test.isEqual("heavy", q)
+					return enabled
+				})
+				cmd.verify()
+				test.isEqual(8 * units.GiB, fallback.ramBytes(cmd._ramRequest()))
+				if enabled {
+					for gib in [16, 32] {
+						cmd = cmd._fallbackEntries().OOM[0].builder
+						test.isEqual(gib * units.GiB, fallback.ramBytes(cmd._ramRequest()))
+						test.isEqual(gpu && exec.hasGpu, cmd._requestsGpu())
+					}
+				}
+				test.isTrue(is_undefined(cmd._fallbackEntries()))
+			}
+		}
+	}
+}

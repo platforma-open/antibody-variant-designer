@@ -7,6 +7,7 @@
   "scripts": {
     "build": "shx rm -rf dist && pl-tengo build",
     "check": "pl-tengo imports && pl-tengo check",
+    "test": "pl-tengo test",
     "format": "/usr/bin/env emacs --script ./format.el || echo 'No emacs.'"
   },
   "dependencies": {
