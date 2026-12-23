@@ -2,6 +2,8 @@
 lives in `build_variants.py`, tested in `test_build_variants.py`."""
 
 
+from types import SimpleNamespace
+
 import pytest
 
 from engine import (
@@ -672,3 +674,60 @@ class TestABlockedPositionIsDroppedRatherThanSinkingTheSet:
         assert candidate is None
         assert refused_by == _HUMANNESS
         assert checks[_HUMANNESS].reason == "humanness did not rise"
+
+
+def _numeric_search(monkeypatch, width, options, score, limit):
+    """Exercise queue order and retention independently of the scoring rules."""
+    targets = [
+        SimpleNamespace(site=[SimpleNamespace(chain="x", imgt=str(i))], objective="test")
+        for i in range(width)
+    ]
+    monkeypatch.setattr(variant_candidates, "admitted_targets", lambda *_: targets)
+    monkeypatch.setattr(variant_candidates, "_ranked_substitutions", lambda *_: options)
+    monkeypatch.setattr(
+        variant_candidates, "_scored_dropping_blockers",
+        lambda _, key, *args: (score(key), None, {}),
+    )
+    return _build_and_declines(targets, {}, [], {}, set_limit=limit)
+
+
+def _result(label, coverage):
+    edit = SimpleNamespace(chain="x", imgt="0", to=label)
+    return SimpleNamespace(edits=[edit], coverage=coverage)
+
+
+@pytest.mark.parametrize("early_partial", [False, True], ids=["late-only", "partial-then-full"])
+def test_last_state_can_supply_the_only_full_result(monkeypatch, early_partial):
+    # A cutoff at 32,768 discovered states lost the last result in both cases.
+    width = 16
+    last = _result("last", width)
+
+    def score(key):
+        if all(key):
+            return last
+        if early_partial and not any(key):
+            return _result("first", width - 1)
+        return None
+
+    assert _numeric_search(monkeypatch, width, [(0, 1), (1, 0)], score, 1) == ([last], [])
+
+
+@pytest.mark.parametrize("count", [12, 257])
+def test_trimming_preserves_ties_and_remembers_discarded_keys(monkeypatch, count):
+    # Equal scores keep discovery order. A later duplicate of a discarded
+    # result must not enter the ranking again, even with higher coverage.
+    best = _result("best", 1)
+    tied = _result("first", 0)
+
+    def score(key):
+        i = key[0]
+        if i == 0:
+            return tied
+        if i == count - 2:
+            return _result("2", 1)
+        if i == count - 1:
+            return best
+        return _result(str(i), 0)
+
+    options = [(i, 0.0) for i in range(count)]
+    assert _numeric_search(monkeypatch, 1, options, score, 2) == ([best, tied], [])

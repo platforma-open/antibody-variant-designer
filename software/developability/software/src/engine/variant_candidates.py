@@ -8,6 +8,7 @@ produce, so nothing needs to cross a process boundary between the two.
 
 import heapq
 import itertools
+import math
 from dataclasses import dataclass, replace
 
 from engine import design_objective, humanness_objective
@@ -429,7 +430,7 @@ def build_candidates_and_declines(
     def ranked_of(index: int) -> list[tuple[str, float]]:
         return ranked_by_position[(positions[index][1].chain, positions[index][1].imgt)]
 
-    def loss_of(picks: tuple) -> float:
+    def loss_of(picks: bytes | tuple[int, ...]) -> float:
         return sum(ranked_of(i)[0][1] - ranked_of(i)[choice][1] for i, choice in enumerate(picks))
 
     counter = itertools.count()
@@ -438,17 +439,28 @@ def build_candidates_and_declines(
         next(choice for choice, (aa, _) in enumerate(ranked_of(i)) if aa == seed_combo[i])
         for i in range(len(positions))
     )
+    # The queue and seen set share these keys. One byte per choice is enough
+    # for the normal case. Keep tuple keys for wider input alphabets.
+    if all(len(row) <= 256 for row in ranked_by_position.values()):
+        seed = bytes(seed)
     heap = [(0.0, next(counter), seed)]
     seen = {seed}
 
     full_coverage = len(admitted)
     buffered: list[tuple[int, float, Candidate]] = []
+    # Stable trimming is safe only for a total ordering. Preserve the original
+    # single sort for non-finite scores and non-positive slice limits.
+    trim = set_limit > 0 and all(
+        math.isfinite(score) for row in ranked_by_position.values() for _, score in row
+    )
+
+    def rank(entry: tuple[int, float, Candidate]) -> tuple[int, float]:
+        return -entry[0], entry[1]
+
+    has_full_coverage = False
     seen_edit_sets: set = set()
     first_failure = None
-    while heap and (
-        len(buffered) < set_limit
-        or not any(coverage == full_coverage for coverage, _, _ in buffered)
-    ):
+    while heap and (len(buffered) < set_limit or not has_full_coverage):
         loss, _, picks = heapq.heappop(heap)
         combo = tuple(ranked_of(i)[choice][0] for i, choice in enumerate(picks))
         candidate, refused_by, checks = _scored_dropping_blockers(
@@ -459,6 +471,12 @@ def build_candidates_and_declines(
             if edit_set not in seen_edit_sets:
                 seen_edit_sets.add(edit_set)
                 buffered.append((candidate.coverage, loss, candidate))
+                has_full_coverage |= candidate.coverage == full_coverage
+                # An entry below the best set_limit cannot move up as we add
+                # results. Keep its key so later duplicates are still ignored.
+                if trim and len(buffered) > 2 * set_limit:
+                    buffered.sort(key=rank)
+                    del buffered[set_limit:]
         elif first_failure is None and refused_by is not None:
             first_failure = (refused_by, checks[refused_by])
 
@@ -466,13 +484,16 @@ def build_candidates_and_declines(
             next_choice = picks[i] + 1
             if next_choice >= len(ranked_of(i)):
                 continue
-            neighbor = (*picks[:i], next_choice, *picks[i + 1 :])
+            if isinstance(picks, bytes):
+                neighbor = picks[:i] + bytes((next_choice,)) + picks[i + 1 :]
+            else:
+                neighbor = (*picks[:i], next_choice, *picks[i + 1 :])
             if neighbor in seen:
                 continue
             seen.add(neighbor)
             heapq.heappush(heap, (loss_of(neighbor), next(counter), neighbor))
 
-    buffered.sort(key=lambda entry: (-entry[0], entry[1]))
+    buffered.sort(key=rank)
     candidates = [candidate for _, _, candidate in buffered[:set_limit]]
 
     declines: list[Decline] = []
