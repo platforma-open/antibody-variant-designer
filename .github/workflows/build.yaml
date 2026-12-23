@@ -20,11 +20,11 @@ jobs:
   run:
     needs:
       - init
-    uses: milaboratory/github-ci/.github/workflows/node-simple-pnpm.yaml@fix/before-publish-build-main-only-v4
+    uses: milaboratory/github-ci/.github/workflows/node-simple-pnpm.yaml@v4
     with:
       app-name: 'Block: Antibody Variant Designer'
       app-name-slug: 'block-antibody-variant-designer'
-      node-version: '22.x'
+      node-version: '24.22.1'
       gha-runner-label: hz-ubuntu-dind
       build-script-name: 'build:dev-local'
       build-before-publish-script-name: 'build:release'
@@ -43,6 +43,9 @@ jobs:
       # PRs (empty changeset or the `skip-changelog` label waives it). Needs
       # the input to exist on the pinned `@v4` reusable workflow.
       require-package-path-bump: true
+
+      # Publish @platforma-open to npm.platforma.bio (opt out: .structure "ownNpmRegistry": false).
+      npm-own-registry-scopes: '@platforma-open'
 
       npmrc-config: |
         {

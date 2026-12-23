@@ -15,7 +15,8 @@
 ll := import("@platforma-sdk/workflow-tengo:ll")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 exec := import("@platforma-sdk/workflow-tengo:exec")
-execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
+resources := import(":resources")
 validation := import("@platforma-sdk/workflow-tengo:validation")
 
 workdir := import("@platforma-open/milaboratories.antibody-variant-designer.software-developability.workflow:workdir")
@@ -59,11 +60,6 @@ BASE_RAM := f.gib(4)
 // estimate, not a measurement.
 RAM_PER_STRUCTURE_BYTE := 1024
 
-// The most this recipe ever asks for. The multiplier above is deliberately
-// generous, so a structure far larger than an antibody must be able to raise the
-// request without pushing it past what a machine running this block has.
-RAM_CEILING := f.gib(12)
-
 // What a backend that cannot evaluate a formula at run time gets instead. It is
 // also the amount this recipe asked for unconditionally before it could measure.
 FALLBACK_RAM := "8GiB"
@@ -97,7 +93,6 @@ ramFor := func(count) {
 		dividedBy(divisor).
 		times(RAM_PER_STRUCTURE_BYTE).
 		plus(BASE_RAM).
-		atMost(RAM_CEILING).
 		staticFallback(FALLBACK_RAM)
 }
 
@@ -132,13 +127,8 @@ run := func(args) {
 	cpu := is_undefined(args.cpu) ? DEFAULT_CPU : args.cpu
 	ram := is_undefined(args.ram) ? ramFor(len(args.pdbs)) : args.ram
 
-	result := exec.builder().
+	cmd := exec.builder().
 		software(antifoldSw).
-		resources({
-			queue: execConstants.HEAVY_QUEUE,
-			onCPU: { cpu: cpu, ram: ram },
-			onGPU: { cpu: cpu, ram: ram, vram: VRAM }
-		}).
 		printErrStreamToStdout().
 		addAsset(weightsAsset, WEIGHTS_MOUNT).
 		addAsset(sapiensAsset, SAPIENS_MOUNT).
@@ -156,8 +146,10 @@ run := func(args) {
 		saveFile(TOLERANCE_FILE).
 		saveFileSet("priors", workdir.dirPattern(PRIOR_DIR)).
 		saveFile(REJECTED_FILE).
-		saveFileContent(REJECTED_FILE).
-		run()
+		saveFileContent(REJECTED_FILE)
+
+	resources.configure(cmd, cpu, ram, VRAM, exec.hasGpu, limits.oomFallbacksSupported)
+	result := cmd.run()
 
 	return {
 		tolerance: result.getFile(TOLERANCE_FILE),

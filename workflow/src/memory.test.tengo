@@ -1,0 +1,40 @@
+test := import("@platforma-sdk/workflow-tengo:test")
+exec := import("@platforma-sdk/workflow-tengo:exec")
+units := import("@platforma-sdk/workflow-tengo:units")
+memory := import(":memory")
+
+Test_recipeResources := func() {
+	check := func(cpu, mem, ram) {
+		args := memory.withOverrides({ cpu: cpu, mem: mem }, { input: "file" })
+		test.isEqual({ input: "file", cpu: cpu, ram: ram }, args)
+	}
+	check(undefined, undefined, undefined)
+	check(2, undefined, undefined)
+	check(undefined, 4.5, "4831838208b")
+	check(8, 8, "8589934592b")
+}
+
+Test_definitionsRequest := func() {
+	for enabled in [false, true] {
+		cmd := exec.builder()
+		apply := cmd.resources
+		request := undefined
+		cmd.resources = func(spec) {
+			request = spec
+			return apply(spec)
+		}
+		memory.definitions(cmd, func(queue) {
+			test.isEqual("heavy", queue)
+			return enabled
+		})
+		test.isEqual({ queue: "heavy", onCPU: { cpu: 1, ram: "1GiB" } }, request)
+		test.isEqual("1GiB", cmd._ramRequest())
+		if enabled {
+			for gib in [2, 4] {
+				cmd = cmd._fallbackEntries().OOM[0].builder
+				test.isEqual(string(gib * units.GiB) + "b", cmd._ramRequest())
+			}
+		}
+		test.isTrue(is_undefined(cmd._fallbackEntries()), "stop at the approved retry count")
+	}
+}

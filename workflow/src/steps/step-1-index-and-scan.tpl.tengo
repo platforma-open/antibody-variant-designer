@@ -18,6 +18,7 @@
 // the recipe.
 
 self := import("@platforma-sdk/workflow-tengo:tpl")
+memory := import(":memory")
 
 validation := import("@platforma-sdk/workflow-tengo:validation")
 
@@ -54,13 +55,11 @@ self.validateInputs({
 self.defineOutputs("residues", "triaged", "liabilities", "rejected", "rejectedContent")
 
 self.body(func(inputs) {
-	return indexAndScan.run({
+	return indexAndScan.run(memory.withOverrides(inputs.resources, {
 		pdbs: inputs.pdbs,
 		definitions: inputs.definitions,
 		confidence: inputs.confidence,
 		clonotypeFilter: inputs.clonotypeFilter,
-		params: inputs.params,
-		cpu: inputs.resources.cpu,
-		ram: is_undefined(inputs.resources.mem) ? undefined : string(inputs.resources.mem) + "GiB"
-	})
+		params: inputs.params
+	}))
 })

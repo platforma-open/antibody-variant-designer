@@ -12,6 +12,8 @@
 wf := import("@platforma-sdk/workflow-tengo:workflow")
 assets := import("@platforma-sdk/workflow-tengo:assets")
 exec := import("@platforma-sdk/workflow-tengo:exec")
+execLimits := import("@platforma-sdk/workflow-tengo:exec.limits")
+memory := import(":memory")
 render := import("@platforma-sdk/workflow-tengo:render")
 file := import("@platforma-sdk/workflow-tengo:file")
 ll := import("@platforma-sdk/workflow-tengo:ll")
@@ -190,10 +192,8 @@ wf.body(func(args) {
 
 	// The shared liability taxonomy, read once per run and handed to steps
 	// 1 and 3 — the two that scan against it.
-	definitionsResult := exec.builder().
+	definitionsResult := memory.definitions(exec.builder(), execLimits.oomFallbacksSupported).
 		software(definitionsSw).
-		mem("1GiB").
-		cpu(1).
 		printErrStreamToStdout().
 		arg("definitions.json").
 		saveFile("definitions.json").

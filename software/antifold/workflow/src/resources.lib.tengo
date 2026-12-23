@@ -1,0 +1,36 @@
+exec := import("@platforma-sdk/workflow-tengo:exec")
+constants := import("@platforma-sdk/workflow-tengo:exec.constants")
+fallback := import("@platforma-sdk/workflow-tengo:exec.fallback")
+
+configure := func(cmd, cpu, ram, vram, hasGpu, supportsOom) {
+	queue := constants.HEAVY_QUEUE
+	apply := func(builder, amount) {
+		return builder.resources({
+			queue: queue,
+			onCPU: { cpu: cpu, ram: amount },
+			onGPU: hasGpu ? { cpu: cpu, ram: amount, vram: vram } : undefined
+		})
+	}
+	apply(cmd, ram)
+	if !supportsOom(queue) {
+		return
+	}
+	if !hasGpu {
+		cmd.oomRetry()
+		return
+	}
+
+	// Only a host OOM should increase RAM on the GPU path. Keep the
+	// same GPU tier and scale both the formula and its static fallback.
+	scaled := func(n) {
+		if is_string(ram) {
+			return fallback.scaled(ram, n)
+		}
+		return ram.times(n).staticFallback(fallback.scaled(exec.formula.fallbackOf(ram), n))
+	}
+	last := apply(cmd.copy(), scaled(4))
+	retry := apply(cmd.copy(), scaled(2)).fallbacks({ OOM: last })
+	cmd.fallbacks({ OOM: retry })
+}
+
+export { configure: configure }

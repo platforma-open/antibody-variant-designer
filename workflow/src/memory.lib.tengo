@@ -1,0 +1,22 @@
+units := import("@platforma-sdk/workflow-tengo:units")
+execConstants := import("@platforma-sdk/workflow-tengo:exec.constants")
+
+// The three software recipes accept an integer size string or an unset override.
+withOverrides := func(resources, args) {
+	args.cpu = resources.cpu
+	args.ram = is_undefined(resources.mem) ? undefined : string(int(resources.mem * units.GiB)) + "b"
+	return args
+}
+
+definitions := func(cmd, supportsOOM) {
+	queue := execConstants.HEAVY_QUEUE
+	cmd.resources({ queue: queue, onCPU: { cpu: 1, ram: "1GiB" } })
+	// Without OOM reporting, oomRetry() starts with the largest retry
+	// allocation. Keep the original request on unsupported queues.
+	if supportsOOM(queue) {
+		cmd.oomRetry()
+	}
+	return cmd
+}
+
+export { withOverrides: withOverrides, definitions: definitions }

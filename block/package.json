@@ -47,7 +47,7 @@
       "title": "Antibody Variant Designer",
       "description": "Ranked antibody variant hypotheses that remove chemical liabilities.",
       "longDescription": "file:../docs/description.md",
-      "changelog": "file:../CHANGELOG.md",
+      "changelog": "file:CHANGELOG.md",
       "logo": "file:../logos/block-logo.png",
       "url": "https://github.com/platforma-open/antibody-variant-designer",
       "support": "mailto:support@milaboratories.com",
